@@ -9,6 +9,7 @@ import i18n from '@renderer/i18n'
 import type { RootState } from '@renderer/store'
 import { useAppDispatch } from '@renderer/store'
 import {
+  setAutoSummary,
   setEnableDataCollection,
   setEnableSpellCheck,
   setLanguage,
@@ -46,7 +47,8 @@ const GeneralSettings: FC = () => {
     enableDataCollection,
     enableSpellCheck,
     disableHardwareAcceleration,
-    setDisableHardwareAcceleration
+    setDisableHardwareAcceleration,
+    autoSummary
   } = useSettings()
   const [proxyUrl, setProxyUrl] = useState<string | undefined>(storeProxyUrl)
   const [proxyBypassRules, setProxyBypassRules] = useState<string | undefined>(storeProxyBypassRules)
@@ -284,6 +286,11 @@ const GeneralSettings: FC = () => {
         <SettingRow>
           <SettingRowTitle>{t('settings.hardware_acceleration.title')}</SettingRowTitle>
           <Switch checked={disableHardwareAcceleration} onChange={handleHardwareAccelerationChange} />
+        </SettingRow>
+        <SettingDivider />
+        <SettingRow>
+          <SettingRowTitle>{t('settings.auto_summary.title')}</SettingRowTitle>
+          <Switch checked={autoSummary} onChange={(v) => dispatch(setAutoSummary(v))} />
         </SettingRow>
       </SettingGroup>
       <SettingGroup theme={theme}>

@@ -31,6 +31,7 @@ import {
 } from '@renderer/utils/messageUtils/create'
 import { getMainTextContent } from '@renderer/utils/messageUtils/find'
 import { getTopicQueue, waitForTopicQueue } from '@renderer/utils/queue'
+import { estimateHistoryTokens } from '@renderer/services/TokenService'
 import { IpcChannel } from '@shared/IpcChannel'
 import { defaultAppHeaders } from '@shared/utils'
 import type { TextStreamPart } from 'ai'
@@ -54,6 +55,7 @@ import {
   updateMessageV2,
   updateSingleBlockV2
 } from './messageThunk.v2'
+import { setSummarizingAction } from '../runtime'
 
 const logger = loggerService.withContext('MessageThunk')
 
@@ -742,6 +744,18 @@ const fetchAndProcessAssistantResponseImpl = async (
   origAssistant: Assistant,
   assistantMessage: Message // Pass the prepared assistant message (new or reset)
 ) => {
+  const {
+    settings: { autoSummary }
+  } = getState()
+  if (autoSummary) {
+    const { model } = origAssistant
+    const maxTokens = model?.maxTokens || 8000
+    const allMessagesForTopic = selectMessagesForTopic(getState(), topicId)
+    const currentTokens = await estimateHistoryTokens(origAssistant, allMessagesForTopic)
+    if (currentTokens > maxTokens * 0.8) {
+      await dispatch(summarizeTopicThunk(topicId, origAssistant))
+    }
+  }
   const topic = origAssistant.topics.find((t) => t.id === topicId)
   const assistant = topic?.prompt
     ? { ...origAssistant, prompt: `${origAssistant.prompt}\n${topic.prompt}` }
@@ -1726,5 +1740,30 @@ export const removeBlocksThunk =
     } catch (error) {
       logger.error(`[removeBlocksFromMessageThunk] Failed to remove blocks from message ${messageId}:`, error as Error)
       throw error
+    }
+  }
+
+export const summarizeTopicThunk =
+  (topicId: string, assistant: Assistant) => async (dispatch: AppDispatch, getState: () => RootState) => {
+    try {
+      dispatch(setSummarizingAction({ id: topicId, value: true }))
+      const { messages } = await dbFacade.fetchMessages(topicId, true)
+      if (!messages.length) {
+        return
+      }
+
+      const summary = await fetchMessagesSummary({ messages, assistant })
+      const summaryText = summary?.trim()
+      if (!summaryText) {
+        return
+      }
+
+      await db.topics.update(topicId, { summary: summaryText })
+
+      dispatch(newMessagesActions.setTopicSummary({ topicId, summary: summaryText }))
+    } catch (error) {
+      logger.error(`[summarizeTopicThunk] Failed to summarize topic ${topicId}:`, error as Error)
+    } finally {
+      dispatch(setSummarizingAction({ id: topicId, value: false }))
     }
   }
