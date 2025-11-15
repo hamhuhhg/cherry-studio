@@ -31,7 +31,7 @@ import { spanManagerService } from '@renderer/services/SpanManagerService'
 import { estimateTextTokens as estimateTxtTokens, estimateUserPromptUsage } from '@renderer/services/TokenService'
 import WebSearchService from '@renderer/services/WebSearchService'
 import { useAppDispatch, useAppSelector } from '@renderer/store'
-import { sendMessage as _sendMessage } from '@renderer/store/thunk/messageThunk'
+import { sendMessage as _sendMessage, summarizeTopicThunk } from '@renderer/store/thunk/messageThunk'
 import { type Assistant, type FileType, type KnowledgeBase, type Model, type Topic, TopicType } from '@renderer/types'
 import type { MessageInputBaseParams } from '@renderer/types/newMessage'
 import { delay } from '@renderer/utils'
@@ -245,10 +245,13 @@ const InputbarInner: FC<InputbarInnerProps> = ({ assistant: initialAssistant, se
       return undefined
     }
 
+    const isContextTooLong = contextCount.current > contextCount.max
+
     return {
       estimateTokenCount,
       inputTokenCount: estimateTokenCount,
-      contextCount
+      contextCount,
+      isContextTooLong
     }
   }, [config.showTokenCount, contextCount, estimateTokenCount, showInputEstimatedTokens])
 
@@ -347,13 +350,16 @@ const InputbarInner: FC<InputbarInnerProps> = ({ assistant: initialAssistant, se
         _setEstimateTokenCount(tokensCount)
         setContextCount({ current: contextCount.current, max: contextCount.max })
       }),
+      EventEmitter.on(EVENT_NAMES.SUMMARIZE_TOPIC, () => {
+        dispatch(summarizeTopicThunk(topic.id, assistant))
+      }),
       ...[EventEmitter.on(EVENT_NAMES.ADD_NEW_TOPIC, addNewTopic)]
     ]
 
     return () => {
       unsubscribes.forEach((unsubscribe) => unsubscribe())
     }
-  }, [addNewTopic])
+  }, [addNewTopic, assistant, dispatch, topic.id])
 
   useEffect(() => {
     const debouncedEstimate = debounce((value: string) => {
@@ -440,6 +446,7 @@ const InputbarInner: FC<InputbarInnerProps> = ({ assistant: initialAssistant, se
           estimateTokenCount={tokenCountProps.estimateTokenCount}
           inputTokenCount={tokenCountProps.inputTokenCount}
           contextCount={tokenCountProps.contextCount}
+          isContextTooLong={tokenCountProps.isContextTooLong}
           onClick={onNewContext}
         />
       )}

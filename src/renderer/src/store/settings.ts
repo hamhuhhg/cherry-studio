@@ -220,6 +220,7 @@ export interface SettingsState {
   // API Server
   apiServer: ApiServerConfig
   showMessageOutline: boolean
+  autoSummary: boolean
 }
 
 export type MultiModelMessageStyle = 'horizontal' | 'vertical' | 'fold' | 'grid'
@@ -415,7 +416,8 @@ export const initialState: SettingsState = {
     port: 23333,
     apiKey: `cs-sk-${uuid()}`
   },
-  showMessageOutline: false
+  showMessageOutline: false,
+  autoSummary: false
 }
 
 const settingsSlice = createSlice({
@@ -853,6 +855,9 @@ const settingsSlice = createSlice({
     },
     setShowMessageOutline: (state, action: PayloadAction<boolean>) => {
       state.showMessageOutline = action.payload
+    },
+    setAutoSummary: (state, action: PayloadAction<boolean>) => {
+      state.autoSummary = action.payload
     }
   }
 })
@@ -984,7 +989,8 @@ export const {
   // API Server actions
   setApiServerEnabled,
   setApiServerPort,
-  setApiServerApiKey
+  setApiServerApiKey,
+  setAutoSummary
 } = settingsSlice.actions
 
 export default settingsSlice.reducer

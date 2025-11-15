@@ -21,6 +21,8 @@ export interface ChatState {
   newlyRenamedTopics: string[]
   /** is a session waiting for updating/deleting. undefined and false share same semantics.  */
   sessionWaiting: Record<string, boolean>
+  /** is a topic being summarized. undefined and false share same semantics. */
+  summarizing: Record<string, boolean>
 }
 
 export interface WebSearchState {
@@ -93,7 +95,8 @@ const initialState: RuntimeState = {
     activeSessionIdMap: {},
     renamingTopics: [],
     newlyRenamedTopics: [],
-    sessionWaiting: {}
+    sessionWaiting: {},
+    summarizing: {}
   },
   websearch: {
     activeSearches: {}
@@ -187,6 +190,10 @@ const runtimeSlice = createSlice({
     setSessionWaitingAction: (state, action: PayloadAction<{ id: string; value: boolean }>) => {
       const { id, value } = action.payload
       state.chat.sessionWaiting[id] = value
+    },
+    setSummarizingAction: (state, action: PayloadAction<{ id: string; value: boolean }>) => {
+      const { id, value } = action.payload
+      state.chat.summarizing[id] = value
     }
   }
 })
@@ -215,6 +222,7 @@ export const {
   setRenamingTopics,
   setNewlyRenamedTopics,
   setSessionWaitingAction,
+  setSummarizingAction,
   // WebSearch related actions
   setActiveSearches,
   setWebSearchStatus

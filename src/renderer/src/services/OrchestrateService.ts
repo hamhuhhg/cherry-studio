@@ -69,10 +69,16 @@ export async function transformMessagesAndFetch(
   request: OrchestrationRequest,
   onChunkReceived: (chunk: Chunk) => void
 ) {
-  const { messages, assistant } = request
+  const { messages, assistant, topicId } = request
+  const topic = assistant.topics.find((t) => t.id === topicId)
+  const summary = topic?.summary
 
   try {
-    const { modelMessages, uiMessages } = await ConversationService.prepareMessagesForModel(messages, assistant)
+    const { modelMessages, uiMessages } = await ConversationService.prepareMessagesForModel(
+      summary && messages.length > 0 ? [messages[messages.length - 1]] : messages,
+      assistant,
+      summary
+    )
 
     // replace prompt variables
     assistant.prompt = await replacePromptVariables(assistant.prompt, assistant.model?.name)

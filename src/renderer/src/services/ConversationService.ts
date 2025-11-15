@@ -15,7 +15,8 @@ import {
 export class ConversationService {
   static async prepareMessagesForModel(
     messages: Message[],
-    assistant: Assistant
+    assistant: Assistant,
+    summary?: string
   ): Promise<{ modelMessages: ModelMessage[]; uiMessages: Message[] }> {
     const { contextCount } = getAssistantSettings(assistant)
     // This logic is extracted from the original ApiService.fetchChatCompletion
@@ -45,8 +46,17 @@ export class ConversationService {
       uiMessages = [lastUserMessage]
     }
 
+    const modelMessages = await convertMessagesToSdkMessages(uiMessages, assistant.model || getDefaultModel())
+
+    if (summary) {
+      modelMessages.unshift({
+        role: 'system',
+        content: `This is a summary of the previous conversation: ${summary}`
+      })
+    }
+
     return {
-      modelMessages: await convertMessagesToSdkMessages(uiMessages, assistant.model || getDefaultModel()),
+      modelMessages,
       uiMessages
     }
   }
